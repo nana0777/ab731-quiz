@@ -418,29 +418,6 @@
     return lines.join('\n');
   }
 
-  function copyTextToClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function (resolve, reject) {
-      try {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        var ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (ok) resolve(); else reject(new Error('コピーに失敗しました。'));
-      } catch (e) {
-        reject(e);
-      }
-    });
-  }
-
   // ---------------- Screen navigation ----------------
 
   var screens = {};
@@ -805,8 +782,9 @@
       setTimeout(function () { btn.textContent = btn.dataset.originalLabel; }, 1500);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    } else {
+      return navigator.clipboard.writeText(text).then(function () { done(true); }, function (err) { done(false); throw err; });
+    }
+    return new Promise(function (resolve, reject) {
       try {
         var ta = document.createElement('textarea');
         ta.value = text;
@@ -818,10 +796,12 @@
         var ok = document.execCommand('copy');
         document.body.removeChild(ta);
         done(ok);
+        if (ok) resolve(); else reject(new Error('コピーに失敗しました。'));
       } catch (e) {
         done(false);
+        reject(e);
       }
-    }
+    });
   }
   // ==== ここまで ====
 
@@ -2046,6 +2026,49 @@
     saveDeletedIds([]);
     try { localStorage.removeItem(CUSTOM_COUNTER_KEY); } catch (e) { /* ignore */ }
     afterQuestionDataChanged();
+  });
+
+  // ---------------- 進捗データの引っ越し（別のブラウザ・端末へ） ----------------
+
+  var btnProgressExport = document.getElementById('btn-progress-export');
+  var btnProgressImportShow = document.getElementById('btn-progress-import-show');
+  var progressExportBox = document.getElementById('progress-export-box');
+  var progressExportText = document.getElementById('progress-export-text');
+  var progressImportBox = document.getElementById('progress-import-box');
+  var progressImportText = document.getElementById('progress-import-text');
+  var btnProgressImportApply = document.getElementById('btn-progress-import-apply');
+
+  btnProgressExport.addEventListener('click', function () {
+    var payload = {
+      progress: localStorage.getItem(STORAGE_KEY),
+      examHistory: localStorage.getItem(EXAM_HISTORY_KEY),
+    };
+    var text = JSON.stringify(payload);
+    progressImportBox.style.display = 'none';
+    progressExportBox.style.display = '';
+    progressExportText.value = text;
+    copyTextToClipboard(text, btnProgressExport).catch(function () { /* ignore: テキストは画面に表示済み */ });
+  });
+
+  btnProgressImportShow.addEventListener('click', function () {
+    progressExportBox.style.display = 'none';
+    progressImportBox.style.display = progressImportBox.style.display === 'none' ? '' : 'none';
+  });
+
+  btnProgressImportApply.addEventListener('click', function () {
+    var raw = progressImportText.value.trim();
+    if (!raw) return;
+    var payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch (e) {
+      window.alert('貼り付けたテキストを読み取れませんでした。書き出したテキストをそのまま貼り付けてください。');
+      return;
+    }
+    if (payload.progress) localStorage.setItem(STORAGE_KEY, payload.progress);
+    if (payload.examHistory) localStorage.setItem(EXAM_HISTORY_KEY, payload.examHistory);
+    window.alert('進捗データを反映しました。ページを再読み込みします。');
+    location.reload();
   });
 
   // ---------------- Reset ----------------

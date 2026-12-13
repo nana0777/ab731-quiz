@@ -71,6 +71,24 @@
       <div id="category-stats" class="category-stats"></div>
     </div>
 
+    <div class="dashboard">
+      <h2>進捗データの引っ越し（別のブラウザ・端末へ）</h2>
+      <p class="modal-hint">このブラウザに保存されている回答履歴・自己評価・模試結果を、別のブラウザやスマホに移すことができます。</p>
+      <div class="manage-toolbar">
+        <button id="btn-progress-export" class="btn btn-secondary" type="button">📤 進捗を書き出す</button>
+        <button id="btn-progress-import-show" class="btn btn-secondary" type="button">📥 進捗を読み込む</button>
+      </div>
+      <div id="progress-export-box" class="modal-hint" style="display:none; margin-top:10px;">
+        <p>下のテキストをコピーして（自動でコピー済みです）、別の端末のブラウザでこのサイトを開き、「進捗を読み込む」に貼り付けてください。</p>
+        <textarea id="progress-export-text" readonly rows="4" style="width:100%;"></textarea>
+      </div>
+      <div id="progress-import-box" class="modal-hint" style="display:none; margin-top:10px;">
+        <p>書き出したテキストをここに貼り付けて、「反映する」を押してください。</p>
+        <textarea id="progress-import-text" rows="4" style="width:100%;" placeholder="ここに貼り付け"></textarea>
+        <button id="btn-progress-import-apply" class="btn btn-primary" type="button" style="margin-top:6px;">反映する</button>
+      </div>
+    </div>
+
     <div class="mode-select">
       <h2>使い方・問題データの管理</h2>
       <div class="mode-cards">
