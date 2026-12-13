@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web問題集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <h1 id="app-title">Web問題集</h1>
+  <span id="header-mode-chip" class="header-mode-chip" hidden></span>
+  <nav class="header-nav">
+    <button id="nav-manage" class="nav-btn" type="button">問題管理</button>
+    <button id="nav-manual" class="nav-btn" type="button">使い方</button>
+    <button id="nav-home" class="nav-btn" type="button">トップ</button>
+  </nav>
+</header>
+
+<main id="app">
+
+  <!-- ============ トップ画面（ダッシュボード） ============ -->
+  <section id="screen-home" class="screen">
+    <div class="mode-select">
+      <h2>学習モードを選択</h2>
+      <div class="mode-cards">
+        <button class="mode-card mode-card-normal" id="btn-mode-normal" type="button">
+          <div class="mode-card-title">通常モード</div>
+          <div class="mode-card-desc">1問ずつ表示し、回答直後に正誤と解説を確認できます。カテゴリを絞り込んで出題することもできます。</div>
+        </button>
+        <button class="mode-card mode-card-exam" id="btn-mode-exam" type="button">
+          <div class="mode-card-title">模試モード</div>
+          <div class="mode-card-desc" id="mode-exam-desc">ランダム出題。回答中は正解を表示せず、最後にまとめて採点します。カテゴリを絞り込むこともできます。</div>
+        </button>
+        <button class="mode-card mode-card-review" id="btn-mode-review" type="button">
+          <div class="mode-card-title">復習モード</div>
+          <div class="mode-card-desc">間違えた問題・△や×を付けた問題・未回答の問題・チェックした問題だけを絞り込んで再出題します。</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <h2>学習状況</h2>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-answered">-</div>
+          <div class="stat-label">回答済み</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-accuracy">-</div>
+          <div class="stat-label">正答率</div>
+        </div>
+        <div class="stat-card eval-maru">
+          <div class="stat-value" id="stat-maru">-</div>
+          <div class="stat-label">○ 根拠が説明できる</div>
+        </div>
+        <div class="stat-card eval-sankaku">
+          <div class="stat-value" id="stat-sankaku">-</div>
+          <div class="stat-label">△ あいまい</div>
+        </div>
+        <div class="stat-card eval-batsu">
+          <div class="stat-value" id="stat-batsu">-</div>
+          <div class="stat-label">× 理解できていない</div>
+        </div>
+      </div>
+
+      <p class="dataset-breakdown" id="dataset-breakdown"></p>
+
+      <h3>カテゴリ別の問題数・正答率</h3>
+      <div id="category-stats" class="category-stats"></div>
+    </div>
+
+    <div class="mode-select">
+      <h2>使い方・問題データの管理</h2>
+      <div class="mode-cards">
+        <button class="mode-card" id="btn-open-manual" type="button">
+          <div class="mode-card-title">使い方を見る</div>
+          <div class="mode-card-desc">各モードの流れ、自己評価やチェックの使い方、問題の編集・書き出しの方法をまとめています。</div>
+        </button>
+        <button class="mode-card" id="btn-open-manage" type="button">
+          <div class="mode-card-title">問題を管理する</div>
+          <div class="mode-card-desc">既存の問題を編集する、新しい問題を自分で追加する、questions.jsとしてエクスポート/インポートする。</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <button id="btn-reset" class="btn btn-danger-outline" type="button">進捗データをすべてリセット</button>
+    </div>
+  </section>
+
+  <!-- ============ 通常モード: カテゴリ選択 ============ -->
+  <section id="screen-normal-setup" class="screen">
+    <div class="mode-banner" data-banner-mode="normal"></div>
+    <h2>出題範囲を選択</h2>
+    <div class="setup-box">
+      <label for="normal-category-select">カテゴリ</label>
+      <select id="normal-category-select"></select>
+      <label for="normal-tag-select">タグで絞り込む（任意）</label>
+      <select id="normal-tag-select"></select>
+      <button id="btn-normal-start" class="btn btn-primary" type="button">開始する</button>
+      <button class="btn btn-secondary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 模試モード: 出題範囲・出題数・時間の選択 ============ -->
+  <section id="screen-exam-setup" class="screen">
+    <div class="mode-banner" data-banner-mode="exam"></div>
+    <h2>出題範囲・出題数・時間を選択</h2>
+    <div class="setup-box">
+      <label for="exam-category-select">カテゴリ</label>
+      <select id="exam-category-select"></select>
+      <label for="exam-tag-select">タグで絞り込む（任意）</label>
+      <select id="exam-tag-select"></select>
+
+      <label for="exam-count-input">出題数</label>
+      <input type="number" id="exam-count-input" min="1" step="1">
+      <p class="setup-hint">選択したカテゴリに含まれる問題数: <strong id="exam-setup-available"></strong>問（出題数がこれを超える場合は全問出題します）</p>
+
+      <label class="checkbox-row"><input type="checkbox" id="exam-timer-enabled" checked> カウントダウンタイマーを使う</label>
+      <label for="exam-minutes-input">持ち時間（分）</label>
+      <input type="number" id="exam-minutes-input" min="1" step="1">
+      <p class="setup-hint">出題数<strong id="exam-setup-count-echo"></strong>問に対して、1問あたり約<strong id="exam-setup-per-question"></strong>秒で解答するペースです。時間になっても自動採点はされません（超過時間が表示され続けます）。</p>
+
+      <button id="btn-exam-start" class="btn btn-primary" type="button">開始する</button>
+      <button class="btn btn-secondary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 復習モード: 絞り込み選択 ============ -->
+  <section id="screen-review-setup" class="screen">
+    <div class="mode-banner" data-banner-mode="review"></div>
+    <h2>出題する問題を選択</h2>
+    <div class="setup-box">
+      <label class="checkbox-row"><input type="checkbox" id="review-wrong" checked> 間違えた問題 <span class="count" id="count-wrong"></span></label>
+      <label class="checkbox-row"><input type="checkbox" id="review-sankaku" checked> △・×を付けた問題 <span class="count" id="count-sankaku"></span></label>
+      <label class="checkbox-row"><input type="checkbox" id="review-unanswered"> 未回答の問題 <span class="count" id="count-unanswered"></span></label>
+      <label class="checkbox-row"><input type="checkbox" id="review-checked"> チェックした問題 <span class="count" id="count-checked"></span></label>
+      <label for="review-category-select">カテゴリで絞り込む（任意）</label>
+      <select id="review-category-select"></select>
+      <label for="review-tag-select">タグで絞り込む（任意）</label>
+      <select id="review-tag-select"></select>
+      <p class="setup-hint">対象件数: <strong id="review-target-count">0</strong>問</p>
+      <button id="btn-review-start" class="btn btn-primary" type="button">開始する</button>
+      <button class="btn btn-secondary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 問題出題画面（通常・復習 共通） ============ -->
+  <section id="screen-quiz" class="screen">
+    <div id="quiz-mode-banner" class="mode-banner" data-banner-mode="dynamic"></div>
+    <div class="quiz-topbar">
+      <span id="quiz-progress"></span>
+      <span id="quiz-category-badge" class="badge"></span>
+      <span id="quiz-origin-badge" class="badge" hidden></span>
+      <button id="btn-quiz-check-toggle" class="check-toggle-btn" type="button">☆ チェック</button>
+    </div>
+
+    <div class="quiz-card">
+      <p id="quiz-question-text" class="question-text"></p>
+      <div id="quiz-options" class="options-list"></div>
+
+      <div id="quiz-result" class="quiz-result" hidden>
+        <p id="quiz-result-line" class="result-line"></p>
+        <div class="explanation-box">
+          <h4>解説</h4>
+          <p id="quiz-explanation"></p>
+        </div>
+        <div class="self-eval">
+          <span class="self-eval-label">自己評価:</span>
+          <button class="eval-btn eval-maru" data-eval="○" type="button">○ 根拠が説明できる</button>
+          <button class="eval-btn eval-sankaku" data-eval="△" type="button">△ あいまい</button>
+          <button class="eval-btn eval-batsu" data-eval="×" type="button">× 理解できていない</button>
+        </div>
+        <!-- ==== 一時的な学習補助ボタン（壁打ち用）。公開版では、このブロックごと削除してください ==== -->
+        <div class="ai-copy-row">
+          <button id="btn-quiz-copy-ai" class="btn btn-secondary" type="button">📋 問題と解答をコピー（外部AI相談用）</button>
+        </div>
+        <!-- ==== ここまで ==== -->
+      </div>
+    </div>
+
+    <div class="quiz-nav">
+      <button id="btn-quiz-prev" class="btn btn-secondary" type="button">← 前へ</button>
+      <button id="btn-quiz-next" class="btn btn-primary" type="button">次へ →</button>
+      <button class="btn btn-secondary" data-nav="home" type="button">中断してトップへ</button>
+    </div>
+  </section>
+
+  <!-- ============ 模試モード: 出題画面 ============ -->
+  <section id="screen-exam" class="screen">
+    <div class="mode-banner" data-banner-mode="exam"></div>
+    <div class="quiz-topbar">
+      <span id="exam-progress"></span>
+      <span id="exam-timer-note">模試モード：回答中は正解を表示しません</span>
+      <span id="exam-countdown" class="exam-countdown" hidden></span>
+      <button id="btn-exam-check-toggle" class="check-toggle-btn" type="button">☆ チェック</button>
+    </div>
+
+    <div class="quiz-card">
+      <p id="exam-question-text" class="question-text"></p>
+      <div id="exam-options" class="options-list"></div>
+    </div>
+
+    <div class="quiz-nav">
+      <button id="btn-exam-prev" class="btn btn-secondary" type="button">← 前へ</button>
+      <button id="btn-exam-next" class="btn btn-primary" type="button">次へ →</button>
+      <button id="btn-exam-finish" class="btn btn-primary" type="button">採点する</button>
+      <button class="btn btn-secondary" data-nav="home" type="button">中断してトップへ</button>
+    </div>
+  </section>
+
+  <!-- ============ 模試モード: 結果画面 ============ -->
+  <section id="screen-exam-result" class="screen">
+    <div class="mode-banner" data-banner-mode="exam" data-banner-desc="採点結果です。問題をクリックすると解説を確認できます"></div>
+    <h2>模試の結果</h2>
+    <div class="exam-summary">
+      <div class="exam-score" id="exam-score-line"></div>
+      <div class="exam-score-sub" id="exam-score-sub"></div>
+    </div>
+
+    <h3>模試の受験履歴</h3>
+    <div id="exam-history-list" class="exam-history-list"></div>
+
+    <h3>今回の問題ごとの結果</h3>
+    <div id="exam-result-list" class="exam-result-list"></div>
+    <div class="quiz-nav">
+      <button class="btn btn-primary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 使い方（マニュアル） ============ -->
+  <section id="screen-manual" class="screen manual">
+    <h2>この問題集の使い方</h2>
+    <p class="manual-lead">AB-731（Microsoft Certified: AI Transformation Leader）対策の学習用Web問題集です。ブラウザだけで動作し、学習の記録はお使いのブラウザに保存されます。</p>
+
+    <nav class="manual-toc" aria-label="目次">
+      <a href="#manual-modes">学習モード</a>
+      <a href="#manual-eval">自己評価とチェック</a>
+      <a href="#manual-category">カテゴリ</a>
+      <a href="#manual-manage">問題の管理</a>
+      <a href="#manual-data">学習記録の保存</a>
+      <a href="#manual-faq">困ったとき</a>
+    </nav>
+
+    <h3 id="manual-top">トップ画面の見方</h3>
+    <ul>
+      <li><strong>学習モードを選択</strong>：通常モード・模試モード・復習モードのどれかを選んで始めます。</li>
+      <li><strong>学習状況</strong>：回答済みの問題数、正答率、自己評価（○・△・×）の件数が表示されます。正答率は、回答済みの問題の直近の結果で計算されます。</li>
+      <li><strong>カテゴリ別の問題数・正答率</strong>：各行をクリックすると、そのカテゴリだけを通常モードですぐに学習できます。</li>
+      <li><strong>ヘッダーのボタン</strong>：「問題管理」「使い方」「トップ」にいつでも移動できます。</li>
+    </ul>
+
+    <h3 id="manual-modes">学習モード</h3>
+
+    <h4>通常モード</h4>
+    <ul>
+      <li>カテゴリ（「すべて」も選べます）を選んで開始します。1問ずつ表示されます。</li>
+      <li>選択肢を選ぶと、その場で採点されます。複数選択の問題は、必要な数を選んだ時点で採点されます。</li>
+      <li>採点後に、正解の選択肢と解説が表示されます。「次へ」「前へ」で問題を移動できます。</li>
+      <li>前回の続きから再開できます。開始時に、選んだ範囲で最初の未回答の問題から表示され、回答済みの問題を戻って見ると以前の回答が表示されます。</li>
+    </ul>
+
+    <h4>模試モード</h4>
+    <ul>
+      <li>カテゴリ、出題数、持ち時間を決めて開始します。初期値は <strong>40問・45分</strong> です（出題数を変えると、持ち時間の目安も自動で変わります。持ち時間は自由に書き換えられます）。</li>
+      <li>問題はランダムに出題されます。回答中は正解や解説は表示されません。</li>
+      <li>カウントダウンタイマーは、オフにもできます。時間になっても自動では採点されず、超過した時間が表示され続けます。</li>
+      <li>最後の問題で「採点する」を押すと、正答率と問題ごとの結果が表示されます。結果の問題をクリックすると、選択肢・正解・解説が開き、その場で自己評価も付けられます。</li>
+      <li>模試を実施するたびに、日時・カテゴリ・正答数・正答率が受験履歴（最大50件）に記録されます。</li>
+    </ul>
+
+    <h4>復習モード</h4>
+    <ul>
+      <li>次の条件にチェックを入れて、再出題する問題を絞り込みます（複数を組み合わせられます）。
+        <ul>
+          <li>間違えた問題（直近の回答が不正解のもの）</li>
+          <li>△・×を付けた問題（自己評価が△または×のもの）</li>
+          <li>未回答の問題</li>
+          <li>チェックした問題（☆ チェックを付けたもの）</li>
+        </ul>
+      </li>
+      <li>さらにカテゴリでも絞り込めます。画面に「対象件数」が表示されます。</li>
+      <li>復習モードと模試モードは、記憶を試すため、毎回まっさらな状態で解答します。</li>
+    </ul>
+
+    <h3 id="manual-eval">自己評価とチェック</h3>
+    <ul>
+      <li><strong>自己評価</strong>：解説が表示されたあとで、理解度を自分で記録できます。
+        <ul>
+          <li>○ 根拠が説明できる</li>
+          <li>△ あいまい（正解でも自信がない、勘で当てた、など）</li>
+          <li>× 理解できていない</li>
+        </ul>
+        同じ記号をもう一度押すと解除できます。自己評価は正誤とは別に保存され、回答をやり直しても自動では変わりません。
+      </li>
+      <li><strong>☆ チェック</strong>：あとで見直したい問題に印を付けます。出題画面の右上のボタンで付け外しでき、模試モードの回答中に押しても正解は表示されません。復習モードの「チェックした問題」で再出題できます。</li>
+    </ul>
+
+    <h3 id="manual-category">カテゴリ</h3>
+    <p>カテゴリは、AB-731の公式「評価されるスキル」（2027年1月11日時点）の分野に合わせています。</p>
+    <table class="manual-table">
+      <thead><tr><th>カテゴリ</th><th>公式の配点</th></tr></thead>
+      <tbody>
+        <tr><td>生成AIソリューションのビジネス価値を特定する</td><td>35〜40%</td></tr>
+        <tr><td>Microsoft の AI アプリとサービスの利点、機能、および機会を特定する</td><td>35〜40%</td></tr>
+        <tr><td>Microsoft の AI アプリとサービスの実装と採用戦略を特定する</td><td>20〜25%</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="manual-manage">問題の管理</h3>
+    <p>トップ画面の「問題を管理する」またはヘッダーの「問題管理」から開きます。</p>
+    <ul>
+      <li><strong>探す</strong>：キーワードや問題番号で検索できます。カテゴリや状態（オリジナル問題・自分で追加・チェック済み・編集済み・削除済み）で絞り込み、並び順も切り替えられます。</li>
+      <li><strong>編集・追加</strong>：問題文・選択肢（正解は複数指定可）・解説・カテゴリを変更できます。「新しい問題を追加」で、自分の問題も作れます。</li>
+      <li><strong>削除</strong>：もとから入っている問題は、一覧と出題から除外されるだけで、「削除済み」の絞り込みからいつでも復元できます。</li>
+      <li><strong>編集を元に戻す</strong>：編集した問題は、編集画面のボタンでいつでも元のデータに戻せます。</li>
+      <li><strong>エクスポート／インポート</strong>：編集や追加を反映した全問題を <code>questions.js</code> として書き出せます。他のPCやブラウザに反映したい場合は、書き出したファイルで元の <code>questions.js</code> を置き換えてください。</li>
+      <li>ここでの編集・追加・削除は、このブラウザにだけ保存されます（元のファイルは書き換わりません）。</li>
+    </ul>
+
+    <h3 id="manual-data">学習記録の保存</h3>
+    <ul>
+      <li>回答の履歴、正誤、自己評価、チェック、模試の受験履歴は、お使いのブラウザ（localStorage）に保存されます。</li>
+      <li>別のブラウザや別のPCには引き継がれません。ブラウザのサイトデータを消去すると、記録も消えます。</li>
+      <li>トップ画面の一番下の「進捗データをすべてリセット」で、回答履歴と自己評価を消去できます（問題の編集内容は消えません）。</li>
+    </ul>
+
+    <h3 id="manual-faq">困ったとき</h3>
+    <ul>
+      <li><strong>問題の内容が更新されない</strong>：ブラウザを再読み込み（Ctrl+F5）してください。それでも古い場合は、その問題を「編集済み」にしていないか確認してください。編集済みの問題は、このブラウザに保存した内容が優先されます。問題管理の「編集を元に戻す」で、最新のデータに戻せます。</li>
+      <li><strong>記録が消えた</strong>：別のブラウザやシークレットウィンドウで開いていないか、サイトデータを消去していないか確認してください。</li>
+    </ul>
+
+    <div class="quiz-nav">
+      <button class="btn btn-primary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 問題管理画面 ============ -->
+  <section id="screen-manage" class="screen">
+    <h2>問題管理</h2>
+    <p class="modal-hint">
+      ここでの編集・追加・削除は、このブラウザの localStorage に保存されます（元の <code>questions.js</code> ファイル自体は書き換わりません）。他のPCやブラウザに反映させたい場合は、下の「エクスポート」で新しい <code>questions.js</code> を書き出して、元のファイルと置き換えてください。
+    </p>
+    <p class="dataset-breakdown" id="manage-dataset-breakdown"></p>
+
+    <div class="manage-toolbar">
+      <input type="text" id="manage-search" placeholder="キーワードまたは問題番号で検索">
+      <select id="manage-category-filter">
+        <option value="ALL">すべてのカテゴリ</option>
+      </select>
+      <select id="manage-tag-filter">
+        <option value="ALL">すべてのタグ</option>
+        <option value="origin:original">オリジナル問題</option>
+        <option value="origin:user">自分で追加</option>
+        <option value="checked">チェック済み</option>
+        <option value="edited">編集済み</option>
+        <option value="deleted">削除済み</option>
+        <optgroup label="カスタムタグ" id="manage-tag-filter-custom-group"></optgroup>
+      </select>
+      <select id="manage-sort">
+        <option value="id">問題番号順</option>
+        <option value="category">カテゴリ順</option>
+      </select>
+      <button id="btn-manage-add" class="btn btn-primary" type="button">＋ 新しい問題を追加</button>
+    </div>
+
+    <div class="manage-toolbar">
+      <button id="btn-manage-export" class="btn btn-secondary" type="button">エクスポート（questions.js として保存）</button>
+      <label class="btn btn-secondary manage-import-label">
+        インポート（JSON読み込み）
+        <input type="file" id="manage-import-input" accept="application/json,.json" hidden>
+      </label>
+      <button id="btn-manage-reset-all" class="btn btn-danger-outline" type="button">編集・追加をすべて破棄</button>
+    </div>
+
+    <div id="manage-list" class="manage-list"></div>
+
+    <div class="quiz-nav">
+      <button class="btn btn-secondary" data-nav="home" type="button">トップに戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ 問題 編集/追加フォーム ============ -->
+  <section id="screen-question-edit" class="screen">
+    <h2 id="question-edit-title">問題を編集</h2>
+    <div class="setup-box question-edit-box">
+      <button id="btn-edit-copy" class="ai-chat-toggle ai-copy-btn" type="button">📋 今の内容を外部AIにコピー（間違い探し用）</button>
+
+      <label for="edit-category">カテゴリ</label>
+      <select id="edit-category"></select>
+
+      <label>カスタムタグ（自由に名前を付けて分類できます）</label>
+      <div id="edit-tags-list" class="edit-tags-list"></div>
+      <div class="edit-tags-add-row">
+        <input type="text" id="edit-tags-input" list="edit-tags-datalist" placeholder="タグ名を入力してEnterまたは「追加」">
+        <datalist id="edit-tags-datalist"></datalist>
+        <button id="btn-edit-tag-add" class="btn btn-secondary" type="button">追加</button>
+      </div>
+
+      <label for="edit-question-text">問題文</label>
+      <textarea id="edit-question-text" rows="7"></textarea>
+
+      <label>選択肢（正解にチェック。複数正解も可）</label>
+      <div id="edit-options-list" class="edit-options-list"></div>
+      <button id="btn-edit-add-option" class="btn btn-secondary" type="button">＋ 選択肢を追加</button>
+
+      <label for="edit-explanation">解説</label>
+      <textarea id="edit-explanation" rows="12"></textarea>
+
+      <div class="modal-actions">
+        <button id="btn-edit-save" class="btn btn-primary" type="button">保存</button>
+        <button id="btn-edit-cancel" class="btn btn-secondary" type="button">キャンセル</button>
+        <button id="btn-edit-revert" class="btn btn-danger-outline" type="button" hidden>編集を元に戻す</button>
+        <button id="btn-edit-restore" class="btn btn-primary" type="button" hidden>この問題を復元する</button>
+        <button id="btn-edit-delete" class="btn btn-danger-outline" type="button" hidden>この問題を削除</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="config.js"></script>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
