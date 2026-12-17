@@ -761,6 +761,56 @@
     renderQuizQuestion();
   });
 
+  function downloadTextFile(filename, text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('btn-review-download').addEventListener('click', function () {
+    var ids = computeReviewIds();
+    if (ids.length === 0) {
+      window.alert('対象の問題がありません。');
+      return;
+    }
+    var lines = [];
+    lines.push('【' + CONFIG.examName + ' 復習問題一覧】対象 ' + ids.length + '問');
+    lines.push('');
+    ids.forEach(function (id, idx) {
+      var q = ALL_QUESTIONS_BY_ID[id];
+      if (!q) return;
+      var rec = getRecord(id);
+      lines.push('===== 問題 ' + (idx + 1) + '（No.' + id + '／' + q.category + '）=====');
+      lines.push(questionDisplayText(q));
+      lines.push('');
+      lines.push('選択肢:');
+      q.options.forEach(function (opt) {
+        lines.push(opt.letter + '. ' + opt.text + (opt.isCorrect ? '　←正解' : ''));
+      });
+      lines.push('');
+      if (rec && rec.answered) {
+        lines.push('あなたの回答: ' + (rec.selectedLetters || []).join(', ') + '（' + (rec.correct ? '正解' : '不正解') + '）');
+      } else {
+        lines.push('あなたの回答: 未回答');
+      }
+      lines.push('自己評価: ' + (rec && rec.selfEval ? rec.selfEval : 'なし') + (rec && rec.checked ? '／チェック済み' : ''));
+      lines.push('');
+      lines.push('解説:');
+      lines.push(q.explanation);
+      lines.push('');
+    });
+    lines.push('---');
+    lines.push('上記は自分が苦手な問題の一覧です。共通する弱点やパターンを分析し、理解を助けるための簡潔なまとめ（あんちょこ）を作成してください。');
+    var dateStr = new Date().toISOString().slice(0, 10);
+    downloadTextFile(CONFIG.quizId + '_review_' + dateStr + '.txt', lines.join('\n'));
+  });
+
   // ==== 一時的: 外部AIに相談するためのコピー機能（公開版では、このブロックごと削除してください） ====
   function buildAiCopyText(q, answerInfo) {
     var lines = ['【問題】', questionDisplayText(q), '', '【選択肢】'];
